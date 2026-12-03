@@ -78,19 +78,19 @@ public class Window {
    * covering it. This happens in a single round trip:
    *
    * <ul>
-   *   <li>Elements on top of the target are found purely by hit testing:
-   *       document.elementsFromPoint() at an evenly spaced grid of points spanning the target edge
-   *       to edge (at most ~10k points, at least 4px apart), with pointer-events temporarily forced
-   *       on so that pointer-events: none overlays are found too. Only elements before the target
-   *       in the hit-test stack (i.e. painted above it) are collected, never its ancestors or
-   *       descendants. Overlays thinner than the grid spacing can slip between points.
+   *   <li>Elements on top of the target are found purely by hit testing: elementsFromPoint() on the
+   *       target's own root at an evenly spaced grid of points spanning the target edge to edge (at
+   *       most ~10k points, at least 4px apart), with pointer-events temporarily forced on so that
+   *       pointer-events: none overlays are found too. Only elements before the target in the
+   *       hit-test stack (i.e. painted above it) are collected, never its ancestors or descendants.
+   *       Overlays thinner than the grid spacing can slip between points.
    *   <li>The results are deduplicated to their outermost element. Every ancestor of those that
-   *       overlaps the target and paints something of its own (a background, a shadow, a backdrop
-   *       filter, including through a ::before / ::after) is hidden as well, up to but not
-   *       including the target's own ancestors: a sticky header bar is painted behind the links
-   *       inside it but still in front of the target, and hit testing can miss the bar itself - it
-   *       opts out with pointer-events, or paints its background outside its own box - leaving it
-   *       covering the target once only its links are hidden.
+   *       overlaps the target, paints something of its own (a background, a shadow, a backdrop
+   *       filter, including through a ::before / ::after) and is itself painted in front of the
+   *       target is hidden as well, up to but not including the target's own ancestors. Hit testing
+   *       never reports some boxes at all - a table row or row group in Blink, or a box that opts
+   *       out with pointer-events - so a header bar built out of one would keep covering the target
+   *       once only its cells or links were hidden.
    *   <li>What's left is lifted to a common parent when every child of that parent is hidden and
    *       the parent's own box doesn't touch the target, so only a few elements get marked.
    *   <li>A style tag with id {@value #HIDE_OVERLAPPING_STYLE_ID} hides every element marked with
@@ -149,6 +149,14 @@ public class Window {
           + "style.textContent = '* { pointer-events: auto !important; }';\n"
           + "(document.head || document.documentElement).appendChild(style);\n"
           + "const isTargetOrChild = (el) => el === target || target.contains(el);\n"
+          // Hit test against the target's own root. For an element inside a shadow tree
+          // document.elementsFromPoint() retargets to the host and never reports the element
+          // itself, so every point would be skipped and nothing would be hidden. A shadow root's
+          // own elementsFromPoint() reports it, in the same stack as the elements outside it. For
+          // an ordinary element this is document, i.e. unchanged.
+          + "const hitRoot = target.getRootNode && target.getRootNode()\n"
+          + "    && typeof target.getRootNode().elementsFromPoint === 'function'\n"
+          + "  ? target.getRootNode() : document;\n"
           + "const occluders = new Set();\n"
           + "const scanViewport = () => {\n"
           + "  const vw = document.documentElement.clientWidth || window.innerWidth;\n"
@@ -168,7 +176,7 @@ public class Window {
           + "  };\n"
           + "  const xs = axis(left, w);\n"
           + "  for (const y of axis(top, h)) for (const x of xs) {\n"
-          + "    const stack = document.elementsFromPoint(x, y);\n"
+          + "    const stack = hitRoot.elementsFromPoint(x, y);\n"
           // everything before the last target-or-descendant entry is painted above the target.
           // if the target isn't in the stack at all (e.g. a rounded corner) we can't tell what's
           // above vs below it, so skip the point.
@@ -217,24 +225,49 @@ public class Window {
           + "    const parts = rgba ? rgba[1].split(',') : [];\n"
           + "    return parts.length > 0 && (parts.length < 4 || parseFloat(parts[3]) > 0);\n"
           + "  });\n"
+          // Whether an element is painted in front of the target. An ancestor of an occluder is
+          // NOT necessarily in front of it: z-index on a child of a box that isn't a stacking
+          // context lifts the child out on its own, leaving the box itself behind the target. So
+          // ask the hit test where the two boxes meet. Coming back after the target means behind
+          // it - leave it alone, it may be what shows through a transparent target. Not coming
+          // back at all means it isn't hit-testable (a table row, pointer-events), which is the
+          // case the scan cannot see and this pass exists for.
+          + "  const aboveTarget = (el) => {\n"
+          + "    const r = el.getBoundingClientRect();\n"
+          + "    const vw = document.documentElement.clientWidth || window.innerWidth;\n"
+          + "    const vh = document.documentElement.clientHeight || window.innerHeight;\n"
+          + "    const x1 = Math.max(r.left, t.left, 0), y1 = Math.max(r.top, t.top, 0);\n"
+          + "    const x2 = Math.min(r.right, t.right, vw), y2 = Math.min(r.bottom, t.bottom, vh);\n"
+          + "    if (x2 <= x1 || y2 <= y1) return false;\n"
+          + "    const stack = hitRoot.elementsFromPoint((x1 + x2) / 2, (y1 + y2) / 2);\n"
+          + "    const idx = stack.indexOf(el);\n"
+          + "    if (idx === -1) return true;\n"
+          + "    let lastT = -1;\n"
+          + "    for (let j = stack.length - 1; j >= 0; j--) {\n"
+          + "      if (isTargetOrChild(stack[j])) { lastT = j; break; }\n"
+          + "    }\n"
+          + "    return lastT === -1 || idx < lastT;\n"
+          + "  };\n"
           // keep only the outermost elements - hiding a parent hides its children too
           + "  const outermost = (found) => new Set([...found].filter((el) => {\n"
           + "    for (let p = el.parentElement; p; p = p.parentElement) if (found.has(p)) return false;\n"
           + "    return true;\n"
           + "  }));\n"
           + "  let roots = outermost(occluders);\n"
-          // An ancestor of an occluder paints behind that occluder but still in front of the
-          // target, so a bar whose own box never came back from a hit test - it opts out with
-          // pointer-events, or paints its background through a pseudo element outside its box -
-          // keeps covering the target once only its children are hidden. Hide those ancestors as
-          // well, stopping below the target's own ancestors (they can't be hidden: they'd take
-          // the target with them).
+          // The scan can only collect an element at a point where the target is in the hit-test
+          // stack too, so a bar that never comes back from a hit test at all - a table row or row
+          // group, which Blink leaves out, or a box that opts out with pointer-events - keeps
+          // covering the target once only its children are hidden. Walk up from each occluder and
+          // hide those as well, stopping below the target's own ancestors (hiding one would take
+          // the target with it) and skipping anything painted behind the target.
           + "  for (const el of roots) {\n"
           + "    for (let p = el.parentElement;\n"
           + "         p && p !== document.body && p !== document.documentElement;\n"
           + "         p = p.parentElement) {\n"
           + "      if (p.contains(target)) break;\n"
-          + "      if (touchesTarget(p.getBoundingClientRect()) && conceals(p)) occluders.add(p);\n"
+          + "      if (touchesTarget(p.getBoundingClientRect()) && conceals(p) && aboveTarget(p)) {\n"
+          + "        occluders.add(p);\n"
+          + "      }\n"
           + "    }\n"
           + "  }\n"
           + "  roots = outermost(occluders);\n"
@@ -256,7 +289,12 @@ public class Window {
           + "    }\n"
           + "  }\n"
           + "  style.textContent = '[' + attr + '], [' + attr + '] * { visibility: hidden !important; transition: none !important; }';\n"
-          + "  roots.forEach((el) => el.setAttribute(attr, ''));\n"
+          // The style tag below lives in the document, and stylesheets don't cross a shadow
+          // boundary, so marking an element inside a shadow tree would hide nothing and leave an
+          // attribute behind that the cleanup query can't find either. Skip those.
+          + "  roots.forEach((el) => {\n"
+          + "    if (!el.getRootNode || el.getRootNode() === document) el.setAttribute(attr, '');\n"
+          + "  });\n"
           + "  return roots.size;\n"
           + "} catch (e) {\n"
           + "  style.remove();\n"
