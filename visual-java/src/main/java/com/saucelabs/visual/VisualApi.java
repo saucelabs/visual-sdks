@@ -837,9 +837,19 @@ public class VisualApi {
     boolean fullPage = options.getFullPageScreenshotConfig() != null;
     Point clipOffset = new Point(0, 0);
     Rectangle clipRect = null;
+    Rectangle clipDims = null;
 
     if (clipElement != null) {
       Rectangle clipElementDims = scrollToAndGetClipElementDims(fullPage, clipElement, caps);
+      // The image crop below is intersected with the image bounds, which clamps its origin to
+      // (0, 0) - mirror that clamp here so the native DOM shift always matches the origin the
+      // image was actually cropped at, even when the clip element starts off-image.
+      clipDims =
+          new Rectangle(
+              Math.max(clipElementDims.getX(), 0),
+              Math.max(clipElementDims.getY(), 0),
+              clipElementDims.getHeight(),
+              clipElementDims.getWidth());
       if (!isNativeMobileApp(caps)) {
         // Hide anything painted on top of the clip element (sticky headers, banners, etc.).
         // visibility: hidden doesn't affect layout, so the dims above remain valid. Undone in the
@@ -945,7 +955,7 @@ public class VisualApi {
     // upload dom if present / enabled
     Boolean shouldCaptureDom = Optional.ofNullable(options.getCaptureDom()).orElse(this.captureDom);
     if (shouldCaptureDom != null && shouldCaptureDom) {
-      uploadDom(uploadResult, caps);
+      uploadDom(uploadResult, caps, clipDims);
     }
 
     // create snapshot using upload id
@@ -1283,12 +1293,29 @@ public class VisualApi {
 
   /**
    * Captures the current DOM and uploads it. Uses WebDriver's native page source (the native view
-   * hierarchy XML) directly on native mobile app sessions, which have no DOM to query via JS.
+   * hierarchy XML) directly on native mobile app sessions, which have no DOM to query via JS. When
+   * clipDims is set on a native capture, every rect in the view hierarchy is shifted into
+   * clip-relative coordinates so DOM diffs line up with the clipped image; web DOM captures are
+   * uploaded as-is regardless of clipping.
    */
-  private void uploadDom(SnapshotUpload uploadResult, Capabilities caps) {
+  private void uploadDom(SnapshotUpload uploadResult, Capabilities caps, Rectangle clipDims) {
     String dom;
     if (isNativeMobileApp(caps)) {
       String pageSource = this.driver.getPageSource();
+      if (pageSource != null && clipDims != null) {
+        try {
+          pageSource =
+              NativePageSourceClipper.clipPageSource(
+                  pageSource,
+                  clipDims,
+                  CapabilityUtils.getOperatingSystem(caps) == OperatingSystem.ANDROID);
+        } catch (VisualApiException e) {
+          log.warn(
+              "Sauce Labs Visual: unable to adjust the native page source for clipping, uploading"
+                  + " it unmodified: {}",
+              e.getMessage());
+        }
+      }
       dom = pageSource != null ? wrapNativePageSource(pageSource, caps) : null;
     } else {
       Object result = this.driver.executeScript(this.client.getDomCaptureScript());
