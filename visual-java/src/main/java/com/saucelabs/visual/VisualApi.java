@@ -955,7 +955,7 @@ public class VisualApi {
     // upload dom if present / enabled
     Boolean shouldCaptureDom = Optional.ofNullable(options.getCaptureDom()).orElse(this.captureDom);
     if (shouldCaptureDom != null && shouldCaptureDom) {
-      uploadDom(uploadResult, caps, clipDims);
+      uploadDom(uploadResult, caps, clipDims, clipElement);
     }
 
     // create snapshot using upload id
@@ -1293,12 +1293,15 @@ public class VisualApi {
 
   /**
    * Captures the current DOM and uploads it. Uses WebDriver's native page source (the native view
-   * hierarchy XML) directly on native mobile app sessions, which have no DOM to query via JS. When
-   * clipDims is set on a native capture, every rect in the view hierarchy is shifted into
-   * clip-relative coordinates so DOM diffs line up with the clipped image; web DOM captures are
-   * uploaded as-is regardless of clipping.
+   * hierarchy XML) directly on native mobile app sessions, which have no DOM to query via JS. On
+   * clipped captures the DOM is brought into clip-relative coordinates so DOM diffs line up with
+   * the clipped image: native page source rects are shifted by clipDims SDK-side, while for web the
+   * clip element is bound as the capture script's {@code clipSelector}, which makes the script
+   * itself subtract the clip origin from every captured coordinate (same convention as the other
+   * Visual SDKs).
    */
-  private void uploadDom(SnapshotUpload uploadResult, Capabilities caps, Rectangle clipDims) {
+  private void uploadDom(
+      SnapshotUpload uploadResult, Capabilities caps, Rectangle clipDims, WebElement clipElement) {
     String dom;
     if (isNativeMobileApp(caps)) {
       String pageSource = this.driver.getPageSource();
@@ -1318,7 +1321,21 @@ public class VisualApi {
       }
       dom = pageSource != null ? wrapNativePageSource(pageSource, caps) : null;
     } else {
-      Object result = this.driver.executeScript(this.client.getDomCaptureScript());
+      String script = this.client.getDomCaptureScript();
+      Object result;
+      if (clipElement != null) {
+        // The capture script expects the client to bind `clipSelector`; jQuery accepts a DOM
+        // element wherever a selector string is allowed, which covers both withClipSelector and
+        // withClipElement.
+        result =
+            this.driver.executeScript(
+                "return (function({ clipSelector }){"
+                    + script
+                    + "})({ clipSelector: arguments[0] });",
+                clipElement);
+      } else {
+        result = this.driver.executeScript(script);
+      }
       dom = result instanceof String ? (String) result : null;
     }
 
