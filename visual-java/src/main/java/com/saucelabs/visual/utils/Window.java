@@ -84,9 +84,15 @@ public class Window {
    *       on so that pointer-events: none overlays are found too. Only elements before the target
    *       in the hit-test stack (i.e. painted above it) are collected, never its ancestors or
    *       descendants. Overlays thinner than the grid spacing can slip between points.
-   *   <li>The results are deduplicated to their outermost element, then lifted to a common parent
-   *       when every child of that parent is hidden and the parent's own box doesn't touch the
-   *       target, so only a few elements get marked.
+   *   <li>The results are deduplicated to their outermost element. Every ancestor of those that
+   *       overlaps the target and paints something of its own (a background, a shadow, a backdrop
+   *       filter, including through a ::before / ::after) is hidden as well, up to but not
+   *       including the target's own ancestors: a sticky header bar is painted behind the links
+   *       inside it but still in front of the target, and hit testing can miss the bar itself - it
+   *       opts out with pointer-events, or paints its background outside its own box - leaving it
+   *       covering the target once only its links are hidden.
+   *   <li>What's left is lifted to a common parent when every child of that parent is hidden and
+   *       the parent's own box doesn't touch the target, so only a few elements get marked.
    *   <li>A style tag with id {@value #HIDE_OVERLAPPING_STYLE_ID} hides every element marked with
    *       {@value #HIDE_OVERLAPPING_ATTRIBUTE} (and its descendants) with visibility: hidden, which
    *       doesn't change the page layout.
@@ -195,19 +201,46 @@ public class Window {
           + "  } else {\n"
           + "    scanViewport();\n"
           + "  }\n"
-          // keep only the outermost elements - hiding a parent hides its children too
-          + "  let roots = new Set([...occluders].filter((el) => {\n"
-          + "    for (let p = el.parentElement; p; p = p.parentElement) if (occluders.has(p)) return false;\n"
-          + "    return true;\n"
-          + "  }));\n"
-          // lift to a common parent when every child of the parent is hidden, the parent's own box
-          // doesn't touch the target and it has no text of its own - hiding it then changes nothing
-          // else inside the clipped area.
           + "  const t = target.getBoundingClientRect();\n"
           + "  const touchesTarget = (r) =>\n"
           + "    r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top;\n"
           + "  const hasOwnText = (el) => [...el.childNodes].some(\n"
           + "    (n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim() !== '');\n"
+          // whether an element paints anything of its own that hides what is behind it
+          + "  const conceals = (el) => ['', '::before', '::after'].some((pseudo) => {\n"
+          + "    const cs = getComputedStyle(el, pseudo || null);\n"
+          + "    if (!cs || cs.visibility === 'hidden' || cs.display === 'none') return false;\n"
+          + "    if (pseudo && (!cs.content || cs.content === 'none' || cs.content === 'normal')) return false;\n"
+          + "    if (cs.backgroundImage !== 'none' || cs.boxShadow !== 'none') return true;\n"
+          + "    if (cs.backdropFilter && cs.backdropFilter !== 'none') return true;\n"
+          + "    const rgba = /^rgba?\\(([^)]+)\\)/.exec(cs.backgroundColor || '');\n"
+          + "    const parts = rgba ? rgba[1].split(',') : [];\n"
+          + "    return parts.length > 0 && (parts.length < 4 || parseFloat(parts[3]) > 0);\n"
+          + "  });\n"
+          // keep only the outermost elements - hiding a parent hides its children too
+          + "  const outermost = (found) => new Set([...found].filter((el) => {\n"
+          + "    for (let p = el.parentElement; p; p = p.parentElement) if (found.has(p)) return false;\n"
+          + "    return true;\n"
+          + "  }));\n"
+          + "  let roots = outermost(occluders);\n"
+          // An ancestor of an occluder paints behind that occluder but still in front of the
+          // target, so a bar whose own box never came back from a hit test - it opts out with
+          // pointer-events, or paints its background through a pseudo element outside its box -
+          // keeps covering the target once only its children are hidden. Hide those ancestors as
+          // well, stopping below the target's own ancestors (they can't be hidden: they'd take
+          // the target with them).
+          + "  for (const el of roots) {\n"
+          + "    for (let p = el.parentElement;\n"
+          + "         p && p !== document.body && p !== document.documentElement;\n"
+          + "         p = p.parentElement) {\n"
+          + "      if (p.contains(target)) break;\n"
+          + "      if (touchesTarget(p.getBoundingClientRect()) && conceals(p)) occluders.add(p);\n"
+          + "    }\n"
+          + "  }\n"
+          + "  roots = outermost(occluders);\n"
+          // lift to a common parent when every child of the parent is hidden, the parent's own box
+          // doesn't touch the target and it has no text of its own - hiding it then changes nothing
+          // else inside the clipped area.
           + "  let changed = true;\n"
           + "  while (changed) {\n"
           + "    changed = false;\n"
