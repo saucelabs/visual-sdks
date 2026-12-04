@@ -249,6 +249,25 @@ export const validateBuildFinishDelay = (
 /**
  * Parse ENVs & set options object for visual API usage.
  */
+/**
+ * Parses `SAUCE_VISUAL_BUILD_FINISH_DELAY`: `null` when it isn't set, otherwise its number of
+ * seconds. Range and `customId` checks happen in `validateBuildFinishDelay`.
+ */
+export const parseBuildFinishDelayEnv = (
+  value: string | undefined,
+): number | null => {
+  if (!value?.trim()) {
+    return null;
+  }
+  const delay = Number(value);
+  if (Number.isNaN(delay)) {
+    throw new Error(
+      `Sauce Labs Visual: SAUCE_VISUAL_BUILD_FINISH_DELAY must be a whole number of seconds, got "${value}".`,
+    );
+  }
+  return delay;
+};
+
 export const getEnvOpts = (): VisualEnvOpts => {
   const {
     SAUCE_USERNAME,
@@ -265,6 +284,7 @@ export const getEnvOpts = (): VisualEnvOpts => {
     SAUCE_VISUAL_BUILD_ID,
     SAUCE_VISUAL_CUSTOM_ID,
     SAUCE_VISUAL_TAGS,
+    SAUCE_VISUAL_BUILD_FINISH_DELAY,
   } = process.env;
 
   if (SAUCE_BUILD_NAME) {
@@ -302,6 +322,7 @@ export const getEnvOpts = (): VisualEnvOpts => {
       SAUCE_VISUAL_BUILD_NAME || SAUCE_BUILD_NAME || 'Sauce Visual Build',
     customId: SAUCE_VISUAL_CUSTOM_ID ?? null,
     tags: parseTags(SAUCE_VISUAL_TAGS),
+    buildFinishDelay: parseBuildFinishDelayEnv(SAUCE_VISUAL_BUILD_FINISH_DELAY),
   };
 };
 

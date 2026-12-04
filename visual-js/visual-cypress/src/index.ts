@@ -16,6 +16,7 @@ import {
   DiffStatus,
   ensureError,
   getApi,
+  getEnvOpts,
   OperatingSystem,
   selectiveRegionOptionsToDiffingOptions,
   VisualApi,
@@ -179,7 +180,7 @@ class CypressSauceVisual {
 
   async useExistingBuildOrCreate(config: HasSauceConfig) {
     this.buildFinishDelay = validateBuildFinishDelay(
-      config.saucelabs?.buildFinishDelay,
+      config.saucelabs?.buildFinishDelay ?? getEnvOpts().buildFinishDelay,
       SAUCE_VISUAL_CUSTOM_ID,
     );
     // With a finish delay and no buildId, throw if the customId's build is completed, then
@@ -301,7 +302,10 @@ Sauce Labs Visual: Unable to create new build.
         uuid: this.buildId,
         delay: this.buildFinishDelay,
       });
-      logger.info(buildUrl(url, { reviewReady: true }));
+      // With a finish delay the build stays open for other runs, so it isn't ready for review yet.
+      logger.info(
+        buildUrl(url, { reviewReady: this.buildFinishDelay === undefined }),
+      );
     } catch (e) {
       const msg = `Sauce Labs Visual: unable to finish build: ${errorMsg(e)}`;
       logger.error(msg);

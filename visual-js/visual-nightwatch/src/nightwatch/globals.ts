@@ -4,6 +4,7 @@ import {
   displayStatusTable,
   ensureError,
   getApi,
+  getEnvOpts,
   isSkipMode,
   parseTags,
   validateBuildFinishDelay,
@@ -19,6 +20,8 @@ import { RunnerSettings, SauceVisualAPI } from '../types';
 let sharedSettings: RunnerSettings | null = null;
 let sauceConfig: VisualConfig | null = null;
 let externalBuildId = false;
+// The validated buildFinishDelay, set in before() and used to finish the build in after().
+let finishDelay: number | undefined;
 const {
   SAUCE_VISUAL_PROJECT,
   SAUCE_VISUAL_BRANCH,
@@ -66,8 +69,8 @@ const globals: NightwatchInternalGlobals & {
       user: process.env.SAUCE_USERNAME,
       key: process.env.SAUCE_ACCESS_KEY,
     };
-    const finishDelay = validateBuildFinishDelay(
-      sauceVisualService.buildFinishDelay,
+    finishDelay = validateBuildFinishDelay(
+      sauceVisualService.buildFinishDelay ?? getEnvOpts().buildFinishDelay,
       SAUCE_VISUAL_CUSTOM_ID,
     );
     // Throws if the build is already completed.
@@ -145,7 +148,7 @@ const globals: NightwatchInternalGlobals & {
       } else {
         build = await api.finishBuild({
           uuid: visualBuildId,
-          delay: sauceVisualService.buildFinishDelay ?? undefined,
+          delay: finishDelay,
         });
       }
       visualBuildUrl = build?.url;
@@ -156,7 +159,12 @@ const globals: NightwatchInternalGlobals & {
     }
 
     if (visualBuildUrl) {
-      console.log(buildUrlMessage(visualBuildUrl, { reviewReady: true }));
+      // With a finish delay the build stays open for other runs, so it isn't ready for review yet.
+      console.log(
+        buildUrlMessage(visualBuildUrl, {
+          reviewReady: externalBuildId || finishDelay === undefined,
+        }),
+      );
     }
 
     try {

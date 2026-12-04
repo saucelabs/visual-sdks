@@ -83,6 +83,7 @@ export type SauceVisualServiceOptions = {
   customId?: string;
   /**
    * Seconds to keep the build open after it's finished. Requires customId or SAUCE_VISUAL_CUSTOM_ID.
+   * Defaults to SAUCE_VISUAL_BUILD_FINISH_DELAY.
    */
   buildFinishDelay?: number;
   defaultBranch?: string;
@@ -164,6 +165,8 @@ export type CheckOptions = {
 
 export let uploadedDiffIds: string[] = [];
 let isBuildExternal = false;
+// The validated buildFinishDelay, set in onPrepare and used to finish the build in onComplete.
+let finishDelay: number | undefined;
 
 function buildUrlMessage(
   url: string,
@@ -229,10 +232,9 @@ export default class SauceVisualService implements Services.ServiceInstance {
     _capabilities: unknown,
   ): Promise<void> {
     log.info('Sauce Visual service started');
-    let finishDelay: number | undefined;
     try {
       finishDelay = validateBuildFinishDelay(
-        this.options.buildFinishDelay,
+        this.options.buildFinishDelay ?? getEnvOpts().buildFinishDelay,
         this.options.customId || SAUCE_VISUAL_CUSTOM_ID,
       );
     } catch (e) {
@@ -291,10 +293,15 @@ export default class SauceVisualService implements Services.ServiceInstance {
     if (!isBuildExternal) {
       await this.apiClient.finishBuild({
         uuid: buildId,
-        delay: this.options.buildFinishDelay ?? undefined,
+        delay: finishDelay,
       });
     }
-    log.info(buildUrlMessage(this.url || '', { reviewReady: true }));
+    // With a finish delay the build stays open for other runs, so it isn't ready for review yet.
+    log.info(
+      buildUrlMessage(this.url || '', {
+        reviewReady: isBuildExternal || finishDelay === undefined,
+      }),
+    );
   }
 
   /**

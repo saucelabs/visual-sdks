@@ -66,6 +66,7 @@ export interface VisualEnvOpts {
   tags: string[] | null;
   /**
    * Seconds to keep the build open after it's finished. Requires `customId`.
+   * Read from SAUCE_VISUAL_BUILD_FINISH_DELAY.
    */
   buildFinishDelay?: number | null;
 }

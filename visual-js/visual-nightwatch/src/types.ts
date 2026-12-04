@@ -73,6 +73,7 @@ export interface SauceVisualServiceOptions
   tags?: string[];
   /**
    * Seconds to keep the build open after it's finished. Requires SAUCE_VISUAL_CUSTOM_ID.
+   * Defaults to SAUCE_VISUAL_BUILD_FINISH_DELAY.
    */
   buildFinishDelay?: number;
 }

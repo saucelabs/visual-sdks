@@ -21,6 +21,7 @@ export interface VisualOpts extends PlaywrightParams {
   tags: string[] | null;
   /**
    * Seconds to keep the build open after it's finished. Requires customId.
+   * Defaults to SAUCE_VISUAL_BUILD_FINISH_DELAY.
    */
   buildFinishDelay?: number | null;
 }
