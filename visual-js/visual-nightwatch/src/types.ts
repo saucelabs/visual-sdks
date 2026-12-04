@@ -71,6 +71,11 @@ export interface SauceVisualServiceOptions
   defaultBranch?: string;
   failOnFailures?: boolean;
   tags?: string[];
+  /**
+   * Seconds to keep the build open after it's finished. Requires SAUCE_VISUAL_CUSTOM_ID.
+   * Defaults to SAUCE_VISUAL_BUILD_FINISH_DELAY.
+   */
+  buildFinishDelay?: number;
 }
 
 export type RunnerSettings = NightwatchTestSettingGeneric & {

@@ -4,8 +4,10 @@ import {
   displayStatusTable,
   ensureError,
   getApi,
+  getEnvOpts,
   isSkipMode,
   parseTags,
+  validateBuildFinishDelay,
   VisualConfig,
 } from '@saucelabs/visual';
 import { buildUrlMessage, validateSauce } from '../utils/api';
@@ -18,6 +20,8 @@ import { RunnerSettings, SauceVisualAPI } from '../types';
 let sharedSettings: RunnerSettings | null = null;
 let sauceConfig: VisualConfig | null = null;
 let externalBuildId = false;
+// The validated buildFinishDelay, set in before() and used to finish the build in after().
+let finishDelay: number | undefined;
 const {
   SAUCE_VISUAL_PROJECT,
   SAUCE_VISUAL_BRANCH,
@@ -65,9 +69,19 @@ const globals: NightwatchInternalGlobals & {
       user: process.env.SAUCE_USERNAME,
       key: process.env.SAUCE_ACCESS_KEY,
     };
+    finishDelay = validateBuildFinishDelay(
+      sauceVisualService.buildFinishDelay ?? getEnvOpts().buildFinishDelay,
+      SAUCE_VISUAL_CUSTOM_ID,
+    );
+    // Throws if the build is already completed.
     const build = await getExternalBuild(sauceConfig);
 
-    if (build) {
+    // With a finish delay and no buildId, go through createBuild instead: it creates the
+    // customId's build, or joins it if it's running.
+    if (
+      build &&
+      (finishDelay === undefined || process.env[VISUAL_BUILD_ID_KEY])
+    ) {
       externalBuildId = true;
       process.env[VISUAL_BUILD_ID_KEY] = build.id;
       ({ url: visualBuildUrl } = build);
@@ -79,6 +93,7 @@ const globals: NightwatchInternalGlobals & {
         branch: branch || SAUCE_VISUAL_BRANCH,
         defaultBranch: defaultBranch || SAUCE_VISUAL_DEFAULT_BRANCH,
         tags: tags || parseTags(SAUCE_VISUAL_TAGS),
+        customId: SAUCE_VISUAL_CUSTOM_ID || null,
       };
       try {
         ({ id: visualBuildId, url: visualBuildUrl } = await getApi(
@@ -133,6 +148,7 @@ const globals: NightwatchInternalGlobals & {
       } else {
         build = await api.finishBuild({
           uuid: visualBuildId,
+          delay: finishDelay,
         });
       }
       visualBuildUrl = build?.url;
@@ -143,7 +159,12 @@ const globals: NightwatchInternalGlobals & {
     }
 
     if (visualBuildUrl) {
-      console.log(buildUrlMessage(visualBuildUrl, { reviewReady: true }));
+      // With a finish delay the build stays open for other runs, so it isn't ready for review yet.
+      console.log(
+        buildUrlMessage(visualBuildUrl, {
+          reviewReady: externalBuildId || finishDelay === undefined,
+        }),
+      );
     }
 
     try {
