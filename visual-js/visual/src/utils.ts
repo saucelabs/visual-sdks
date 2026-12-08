@@ -247,9 +247,6 @@ export const validateBuildFinishDelay = (
 };
 
 /**
- * Parse ENVs & set options object for visual API usage.
- */
-/**
  * Parses `SAUCE_VISUAL_BUILD_FINISH_DELAY`: `null` when it isn't set, otherwise its number of
  * seconds. Range and `customId` checks happen in `validateBuildFinishDelay`.
  */
@@ -268,6 +265,9 @@ export const parseBuildFinishDelayEnv = (
   return delay;
 };
 
+/**
+ * Parse ENVs & set options object for visual API usage.
+ */
 export const getEnvOpts = (): VisualEnvOpts => {
   const {
     SAUCE_USERNAME,
