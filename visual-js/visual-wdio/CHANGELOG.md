@@ -1,5 +1,16 @@
 # @saucelabs/wdio-sauce-visual-service
 
+## 0.16.0
+
+### Minor Changes
+
+- 325f22d: Add the `buildFinishDelay` option: seconds to keep a build open after it's finished, so other runs with the same `customId` can still add snapshots. It requires a `customId`, and can also be set with `SAUCE_VISUAL_BUILD_FINISH_DELAY`. Nightwatch now creates its build with `SAUCE_VISUAL_CUSTOM_ID`. Playwright and Storybook now refuse to join a completed build.
+
+### Patch Changes
+
+- Updated dependencies [325f22d]
+  - @saucelabs/visual@0.19.0
+
 ## 0.15.0
 
 ### Minor Changes
