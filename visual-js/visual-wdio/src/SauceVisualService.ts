@@ -22,6 +22,7 @@ import {
   isIgnoreSelectorType,
   IgnoreSelectorIn,
   getEnvOpts,
+  validateBuildFinishDelay,
   DiffingMethodSensitivity,
   DiffingMethodToleranceIn,
 } from '@saucelabs/visual';
@@ -80,6 +81,11 @@ export type SauceVisualServiceOptions = {
   project?: string;
   branch?: string;
   customId?: string;
+  /**
+   * Seconds to keep the build open after it's finished. Requires customId or SAUCE_VISUAL_CUSTOM_ID.
+   * Defaults to SAUCE_VISUAL_BUILD_FINISH_DELAY.
+   */
+  buildFinishDelay?: number;
   defaultBranch?: string;
   diffingMethod?: DiffingMethod;
   /**
@@ -159,6 +165,8 @@ export type CheckOptions = {
 
 export let uploadedDiffIds: string[] = [];
 let isBuildExternal = false;
+// The validated buildFinishDelay, set in onPrepare and used to finish the build in onComplete.
+let finishDelay: number | undefined;
 
 function buildUrlMessage(
   url: string,
@@ -224,8 +232,28 @@ export default class SauceVisualService implements Services.ServiceInstance {
     _capabilities: unknown,
   ): Promise<void> {
     log.info('Sauce Visual service started');
-    const build = await this.getExternalBuild(this.apiClient);
-    if (build) {
+    try {
+      finishDelay = validateBuildFinishDelay(
+        this.options.buildFinishDelay ?? getEnvOpts().buildFinishDelay,
+        this.options.customId || SAUCE_VISUAL_CUSTOM_ID,
+      );
+    } catch (e) {
+      // Only a SevereServiceError stops WebdriverIO before it starts any sessions.
+      throw new SevereServiceError(ensureError(e).message);
+    }
+    const hasBuildId = Boolean(
+      this.options.buildId || process.env[VISUAL_BUILD_ID_KEY],
+    );
+    // Throws if the build is already completed.
+    const build = await this.getExternalBuild(
+      this.apiClient,
+      finishDelay === undefined
+        ? SAUCE_VISUAL_CUSTOM_ID
+        : this.options.customId || SAUCE_VISUAL_CUSTOM_ID,
+    );
+    // With a finish delay and no buildId, go through createBuild instead: it creates the
+    // customId's build, or joins it if it's running.
+    if (build && (finishDelay === undefined || hasBuildId)) {
       process.env[VISUAL_BUILD_ID_KEY] = build.id;
       this.url = build.url;
       isBuildExternal = true;
@@ -263,9 +291,17 @@ export default class SauceVisualService implements Services.ServiceInstance {
     const buildId = process.env[VISUAL_BUILD_ID_KEY] || '';
 
     if (!isBuildExternal) {
-      await this.apiClient.finishBuild({ uuid: buildId });
+      await this.apiClient.finishBuild({
+        uuid: buildId,
+        delay: finishDelay,
+      });
     }
-    log.info(buildUrlMessage(this.url || '', { reviewReady: true }));
+    // With a finish delay the build stays open for other runs, so it isn't ready for review yet.
+    log.info(
+      buildUrlMessage(this.url || '', {
+        reviewReady: isBuildExternal || finishDelay === undefined,
+      }),
+    );
   }
 
   /**
@@ -492,7 +528,10 @@ export default class SauceVisualService implements Services.ServiceInstance {
       return id;
     };
 
-  async getExternalBuild(api: VisualApi) {
+  async getExternalBuild(
+    api: VisualApi,
+    customId: string | undefined = SAUCE_VISUAL_CUSTOM_ID,
+  ) {
     const buildCompletedMsg = `Sauce Labs Visual: cannot add more screenshots since the build is already completed`;
 
     if (this.options.buildId) {
@@ -527,12 +566,12 @@ export default class SauceVisualService implements Services.ServiceInstance {
       return build;
     }
 
-    if (SAUCE_VISUAL_CUSTOM_ID) {
+    if (customId) {
       let build;
       try {
-        build = await api.buildByCustomId(SAUCE_VISUAL_CUSTOM_ID);
+        build = await api.buildByCustomId(customId);
       } catch (e) {
-        const msg = `Sauce Labs Visual: unable to fetch build for customId ${SAUCE_VISUAL_CUSTOM_ID}: ${e}`;
+        const msg = `Sauce Labs Visual: unable to fetch build for customId ${customId}: ${e}`;
         log.error(msg);
         throw new SevereServiceError(msg);
       }

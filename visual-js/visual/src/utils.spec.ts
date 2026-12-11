@@ -1,9 +1,12 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { afterEach, describe, expect, jest, test } from '@jest/globals';
 import {
+  getEnvOpts,
   getFullPageConfig,
   getVisualResults,
+  parseBuildFinishDelayEnv,
   parseRegionsForAPI,
   parseTags,
+  validateBuildFinishDelay,
 } from './utils';
 import { DiffStatus, RegionIn } from './graphql/__generated__/graphql';
 import { FullPageScreenshotOptions } from './types';
@@ -228,6 +231,33 @@ describe('utils', () => {
       expect(result.UNAPPROVED).toEqual(1);
     });
   });
+  describe('validateBuildFinishDelay', () => {
+    test.each([undefined, null, 0, Number.NaN])(
+      'returns undefined when unset (%p)',
+      (delay) => {
+        expect(validateBuildFinishDelay(delay, null)).toBeUndefined();
+      },
+    );
+
+    test.each([1, 30, 600])('returns a valid delay of %p seconds', (delay) => {
+      expect(validateBuildFinishDelay(delay, 'my-custom-id')).toEqual(delay);
+    });
+
+    test.each([-1, 1.5, Number.POSITIVE_INFINITY])('rejects %p', (delay) => {
+      expect(() => validateBuildFinishDelay(delay, 'my-custom-id')).toThrow(
+        'buildFinishDelay must be a non-negative whole number of seconds',
+      );
+    });
+
+    test.each([undefined, null, '', '  '])(
+      'requires a customId (%p)',
+      (customId) => {
+        expect(() => validateBuildFinishDelay(30, customId)).toThrow(
+          'buildFinishDelay requires a customId',
+        );
+      },
+    );
+  });
   describe('parseTags', () => {
     test.each([undefined, null, '', ' ', ',', ' , ,'])(
       'returns null for empty input %p',
@@ -261,6 +291,47 @@ describe('utils', () => {
         'release candidate',
         'smoke',
       ]);
+    });
+  });
+
+  describe('parseBuildFinishDelayEnv', () => {
+    test.each([undefined, '', '  '])('returns null for %p', (value) => {
+      expect(parseBuildFinishDelayEnv(value)).toBeNull();
+    });
+
+    test.each([
+      ['0', 0],
+      ['30', 30],
+      [' 600 ', 600],
+      ['1.5', 1.5],
+      ['-1', -1],
+    ])('parses %p as %p', (value, expected) => {
+      expect(parseBuildFinishDelayEnv(value)).toBe(expected);
+    });
+
+    test('rejects a value that is not a number', () => {
+      expect(() => parseBuildFinishDelayEnv('30s')).toThrow(
+        'SAUCE_VISUAL_BUILD_FINISH_DELAY must be a whole number of seconds, got "30s".',
+      );
+    });
+  });
+
+  describe('getEnvOpts', () => {
+    const key = 'SAUCE_VISUAL_BUILD_FINISH_DELAY';
+    const original = process.env[key];
+    afterEach(() => {
+      if (original === undefined) delete process.env[key];
+      else process.env[key] = original;
+    });
+
+    test('reads buildFinishDelay from SAUCE_VISUAL_BUILD_FINISH_DELAY', () => {
+      process.env[key] = '45';
+      expect(getEnvOpts().buildFinishDelay).toBe(45);
+    });
+
+    test('leaves buildFinishDelay null when the env is unset', () => {
+      delete process.env[key];
+      expect(getEnvOpts().buildFinishDelay).toBeNull();
     });
   });
 });
