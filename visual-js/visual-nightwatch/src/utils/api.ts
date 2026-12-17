@@ -120,20 +120,22 @@ async function retryGetVisualResults(
     Object.values(DiffStatus).map((status) => [status, 0]),
   );
 
-  const diffsForTestResult = await api.diffsForTestResult(buildId);
+  const diffsForTestResult = await api.diffsForTestResult({
+    input: buildId,
+    diffIds: global.uploadedDiffIds,
+  });
 
   if (!diffsForTestResult) {
     return initialStatusSummary;
   }
 
-  const filterDiffsById = (diff: (typeof diffsForTestResult.nodes)[number]) =>
-    global.uploadedDiffIds.includes(diff.id);
-  const statusSummary = diffsForTestResult.nodes
-    .filter(filterDiffsById)
-    .reduce((statusSummary, diff) => {
+  const statusSummary = diffsForTestResult.nodes.reduce(
+    (statusSummary, diff) => {
       statusSummary[diff.status] = (statusSummary[diff.status] || 0) + 1;
       return statusSummary;
-    }, initialStatusSummary);
+    },
+    initialStatusSummary,
+  );
   return statusSummary;
 }
 

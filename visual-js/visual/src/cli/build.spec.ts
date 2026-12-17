@@ -128,9 +128,12 @@ describe('build status', () => {
       project: '',
       url: '',
       branch: null,
-      diffs: {
-        nodes: [],
-      },
+      approvedCount: 0,
+      equalCount: 0,
+      erroredCount: 0,
+      queuedCount: 0,
+      rejectedCount: 0,
+      unapprovedCount: 0,
     });
 
   const customIdSpy = jest
@@ -143,9 +146,12 @@ describe('build status', () => {
       project: '',
       url: '',
       branch: null,
-      diffs: {
-        nodes: [],
-      },
+      approvedCount: 0,
+      equalCount: 0,
+      erroredCount: 0,
+      queuedCount: 0,
+      rejectedCount: 0,
+      unapprovedCount: 0,
     });
 
   beforeEach(() => {

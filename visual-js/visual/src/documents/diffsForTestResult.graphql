@@ -1,5 +1,8 @@
-query diffsForTestResult($input: UUID!) {
-  result: diffs(condition: { buildId: $input }) {
+query diffsForTestResult($input: UUID!, $diffIds: [UUID!]) {
+  result: diffs(
+    condition: { buildId: $input }
+    filter: { id: { in: $diffIds } }
+  ) {
     nodes {
       id
       status

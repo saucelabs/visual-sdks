@@ -2,6 +2,7 @@ import { Command, CommandOptions, Option, program } from 'commander';
 import { VisualApiRegion } from '../common/regions';
 import { VisualApi, getApi } from '../common/api';
 import { displayStatusTable } from '../common/table';
+import { toStatusSummary } from '../common/diff-counts';
 import { DiffStatus } from '../graphql/__generated__/graphql';
 import { regionOption } from './common-options';
 
@@ -57,12 +58,7 @@ const getBuildResults = async (
     throw new Error(`no build with matching criteria has been found`);
   }
 
-  return build.diffs.nodes
-    .map((d) => d.status)
-    .reduce((r: Record<string, number>, s: DiffStatus) => {
-      r[s] = (r[s] ?? 0) + 1;
-      return r;
-    }, {});
+  return toStatusSummary(build);
 };
 
 export const buildStatusCommand = async (_: unknown, cmd: Command) => {

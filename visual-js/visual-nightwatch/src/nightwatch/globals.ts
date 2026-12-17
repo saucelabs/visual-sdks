@@ -8,6 +8,7 @@ import {
   isSkipMode,
   parseTags,
   validateBuildFinishDelay,
+  toStatusSummary,
   VisualConfig,
 } from '@saucelabs/visual';
 import { buildUrlMessage, validateSauce } from '../utils/api';
@@ -174,12 +175,7 @@ const globals: NightwatchInternalGlobals & {
         return;
       }
 
-      visualBuildResults = visualBuild.diffs.nodes
-        .map((d) => d.status)
-        .reduce((r, s) => {
-          r[s] = (r[s] ?? 0) + 1;
-          return r;
-        }, {} as Record<DiffStatus, number>);
+      visualBuildResults = toStatusSummary(visualBuild);
     } catch (e) {
       const errorMessage = ensureError(e).message ?? 'Unknown error';
       browser.assert.fail(errorMessage);

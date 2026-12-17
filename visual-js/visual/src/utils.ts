@@ -358,20 +358,21 @@ export const getVisualResults = async (
   return await backOff(
     async () => {
       const summary = { ...initialStatusSummary };
-      const diffsForTestResult = await api.diffsForTestResult(buildId);
+      const diffsForTestResult = await api.diffsForTestResult({
+        input: buildId,
+        diffIds,
+      });
       if (!diffsForTestResult) {
         return summary;
       }
 
-      const filterDiffsById = (diff: { id: string; status: DiffStatus }) =>
-        diffIds.includes(diff.id);
-
-      const statusSummary = diffsForTestResult.nodes
-        .filter(filterDiffsById)
-        .reduce((statusSummary, diff) => {
+      const statusSummary = diffsForTestResult.nodes.reduce(
+        (statusSummary, diff) => {
           statusSummary[diff.status]++;
           return statusSummary;
-        }, summary);
+        },
+        summary,
+      );
 
       if (statusSummary[DiffStatus.Queued] > 0) {
         throw new Error('Some diffs are still in the queued state.');

@@ -3,7 +3,7 @@ package com.saucelabs.visual.graphql;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.saucelabs.visual.graphql.type.DiffStatus;
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -13,11 +13,11 @@ public class DiffsForTestResultQuery implements GraphQLOperation {
    * The minimized GraphQL document being sent to the server to save a few bytes. The un-minimized
    * version is:
    *
-   * <p>query diffsForTestResult($input: UUID!) { result: diffs(condition: { buildId: $input } ) {
-   * nodes { id status } } }
+   * <p>query diffsForTestResult($input: UUID!, $diffIds: [UUID!]) { result: diffs(condition: {
+   * buildId: $input }, filter: { id: { in: $diffIds } } ) { nodes { id status } } }
    */
   public static final String OPERATION_DOCUMENT =
-      "query diffsForTestResult($input: UUID!) { result: diffs(condition: { buildId: $input } ) { nodes { id status } } }";
+      "query diffsForTestResult($input: UUID!, $diffIds: [UUID!]) { result: diffs(condition: { buildId: $input }, filter: { id: { in: $diffIds } } ) { nodes { id status } } }";
 
   public static class Data {
 
@@ -68,8 +68,11 @@ public class DiffsForTestResultQuery implements GraphQLOperation {
 
   private final String input;
 
-  public DiffsForTestResultQuery(String input) {
+  private final List<String> diffIds;
+
+  public DiffsForTestResultQuery(String input, List<String> diffIds) {
     this.input = input;
+    this.diffIds = diffIds;
   }
 
   @Override
@@ -79,6 +82,9 @@ public class DiffsForTestResultQuery implements GraphQLOperation {
 
   @Override
   public Map<String, Object> getVariables() {
-    return Collections.singletonMap("input", input);
+    Map<String, Object> variables = new HashMap<>();
+    variables.put("input", input);
+    variables.put("diffIds", diffIds);
+    return variables;
   }
 }

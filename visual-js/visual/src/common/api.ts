@@ -120,7 +120,7 @@ export const getApi = (
     buildStatus: makeQuery(apollo, BuildStatusDocument),
 
     updateDiff: makeQuery(apollo, UpdateDiffDocument),
-    diffsForTestResult: makeQuery(apollo, DiffsForTestResultDocument),
+    diffsForTestResult: makeVariablesQuery(apollo, DiffsForTestResultDocument),
 
     /**
      * @deprecated Use uploadSnapshot
@@ -255,8 +255,19 @@ async function genericQuery<
   doc: Doc,
   input: VariablesOf<Doc>['input'],
 ): Promise<Result['result']> {
-  const variables = { input };
+  return await genericVariablesQuery(apollo, doc, {
+    input,
+  } as VariablesOf<Doc>);
+}
 
+async function genericVariablesQuery<
+  Result extends { result: any },
+  Doc extends TypedDocumentNode<Result, any>,
+>(
+  apollo: ApolloClient<NormalizedCacheObject>,
+  doc: Doc,
+  variables: VariablesOf<Doc>,
+): Promise<Result['result']> {
   let result;
   try {
     result =
@@ -278,6 +289,21 @@ function makeQuery<
   doc: Doc,
 ): (input: Input) => Promise<Result> {
   return async (input: Input) => await genericQuery(apollo, doc, input);
+}
+
+/**
+ * Like `makeQuery`, but for documents that take more than just an `input` variable. The caller
+ * passes the full variables object so every variable (e.g. server side filters) is forwarded.
+ */
+function makeVariablesQuery<
+  Doc extends TypedDocumentNode<{ result: any }, any>,
+  Result = ResultOf<Doc>['result'],
+>(
+  apollo: ApolloClient<NormalizedCacheObject>,
+  doc: Doc,
+): (variables: VariablesOf<Doc>) => Promise<Result> {
+  return async (variables: VariablesOf<Doc>) =>
+    await genericVariablesQuery(apollo, doc, variables);
 }
 
 export interface VisualConfig {

@@ -6,25 +6,11 @@ query buildWithDiffsByCustomId($input: String!) {
     status
     project
     branch
-    diffs {
-      nodes {
-        id
-        baselineId
-        status
-        baseline {
-          snapshot {
-            buildId
-          }
-        }
-        diffBounds {
-          x
-          y
-        }
-        diffClusters {
-          x
-          y
-        }
-      }
-    }
+    approvedCount: diffCountExtended(input: { status: APPROVED })
+    equalCount: diffCountExtended(input: { status: EQUAL })
+    erroredCount: diffCountExtended(input: { status: ERRORED })
+    queuedCount: diffCountExtended(input: { status: QUEUED })
+    rejectedCount: diffCountExtended(input: { status: REJECTED })
+    unapprovedCount: diffCountExtended(input: { status: UNAPPROVED })
   }
 }

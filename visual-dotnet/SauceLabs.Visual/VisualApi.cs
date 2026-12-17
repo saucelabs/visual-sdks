@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
@@ -101,9 +102,9 @@ namespace SauceLabs.Visual
             return await _graphQlClient.SendQueryAsync<ServerResponse<CreateSnapshotFromWebDriver>>(request);
         }
 
-        public async Task<GraphQLResponse<ServerResponse<DiffConnection>>> DiffForTestResult(string buildId)
+        public async Task<GraphQLResponse<ServerResponse<DiffConnection>>> DiffForTestResult(string buildId, IEnumerable<string> diffIds)
         {
-            var request = CreateAuthenticatedRequest(DiffsFromBuildId.OperationDocument, DiffsFromBuildId.OperationName, new { input = buildId });
+            var request = CreateAuthenticatedRequest(DiffsFromBuildId.OperationDocument, DiffsFromBuildId.OperationName, new { input = buildId, diffIds });
             return await _graphQlClient.SendQueryAsync<ServerResponse<DiffConnection>>(request);
         }
 

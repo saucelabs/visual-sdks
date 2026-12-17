@@ -124,9 +124,13 @@ namespace SauceLabs.Visual
                 { DiffStatus.Rejected, 0 }
             };
 
-            var result = (await Api.DiffForTestResult(buildId)).EnsureValidResponse();
+            if (_screenshotIds.Count == 0)
+            {
+                return dict;
+            }
+
+            var result = (await Api.DiffForTestResult(buildId, _screenshotIds)).EnsureValidResponse();
             result.Result.Nodes
-                .Where(n => _screenshotIds.Contains(n.Id))
                 .Aggregate(dict, (counts, node) =>
                 {
                     counts[node.Status] += 1;

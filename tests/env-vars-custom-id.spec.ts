@@ -1,4 +1,9 @@
-import { BuildStatus, SauceRegion, getApi } from '@saucelabs/visual';
+import {
+  BuildStatus,
+  SauceRegion,
+  getApi,
+  totalDiffCount,
+} from '@saucelabs/visual';
 import {
   RE_VISUAL_BUILD_ID,
   SAUCE_VISUAL_BUILD_NAME,
@@ -78,7 +83,7 @@ describe('Custom ID env var', () => {
       expect(build).toBeTruthy();
       expect(build?.id).toEqual(externalBuildId);
       expect(build?.name).toEqual(SAUCE_VISUAL_BUILD_NAME);
-      expect(build?.diffs?.nodes.length).toBeGreaterThanOrEqual(1);
+      expect(totalDiffCount(build!)).toBeGreaterThanOrEqual(1);
       expect(build?.status).toBe(BuildStatus.Running);
     },
     15 * 1000

@@ -1518,7 +1518,12 @@ public class VisualApi {
     initialStatusSummary.put(DiffStatus.REJECTED, 0);
     initialStatusSummary.put(DiffStatus.QUEUED, 0);
 
-    DiffsForTestResultQuery query = new DiffsForTestResultQuery(this.build.getId());
+    if (uploadedDiffIds.isEmpty()) {
+      return initialStatusSummary;
+    }
+
+    DiffsForTestResultQuery query =
+        new DiffsForTestResultQuery(this.build.getId(), new ArrayList<>(uploadedDiffIds));
     DiffsForTestResultQuery.Data diffsForTestResult =
         this.client.execute(query, DiffsForTestResultQuery.Data.class);
     if (diffsForTestResult == null || diffsForTestResult.result == null) {
@@ -1527,9 +1532,7 @@ public class VisualApi {
 
     Map<DiffStatus, Integer> statusSummary = new HashMap<>(initialStatusSummary);
     for (DiffsForTestResultQuery.Node diff : diffsForTestResult.result.nodes) {
-      if (uploadedDiffIds.contains(diff.id)) {
-        statusSummary.put(diff.status, statusSummary.getOrDefault(diff.status, 0) + 1);
-      }
+      statusSummary.put(diff.status, statusSummary.getOrDefault(diff.status, 0) + 1);
     }
 
     if (statusSummary.get(DiffStatus.QUEUED) > 0) {
