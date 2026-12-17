@@ -189,8 +189,7 @@ class VisualApiTest {
             ArgumentMatchers.eq(CreateSnapshotFromWebDriverMutation.Data.class)))
         .thenReturn(null);
 
-    api.sauceVisualCheck(
-        "test name", new CheckOptions.Builder().withVariant("variant-a").build());
+    api.sauceVisualCheck("test name", new CheckOptions.Builder().withVariant("variant-a").build());
 
     ArgumentCaptor<CreateSnapshotFromWebDriverMutation> mutation =
         ArgumentCaptor.forClass(CreateSnapshotFromWebDriverMutation.class);
@@ -219,8 +218,7 @@ class VisualApiTest {
             ArgumentMatchers.eq(CreateSnapshotMutation.Data.class)))
         .thenReturn(null);
 
-    api.sauceVisualCheck(
-        "test name", new CheckOptions.Builder().withVariant("variant-a").build());
+    api.sauceVisualCheck("test name", new CheckOptions.Builder().withVariant("variant-a").build());
 
     ArgumentCaptor<CreateSnapshotMutation> mutation =
         ArgumentCaptor.forClass(CreateSnapshotMutation.class);

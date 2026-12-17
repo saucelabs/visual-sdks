@@ -32,7 +32,8 @@ public class VariantIT extends IntegrationBase {
   public void checkWithVariantA() {
     loginAs("problem_user");
     String id =
-        sauceVisualCheck("Variant test", new CheckOptions.Builder().withVariant("variant-a").build());
+        sauceVisualCheck(
+            "Variant test", new CheckOptions.Builder().withVariant("variant-a").build());
     expect.toMatchSnapshot(getSnapshotResult(id));
   }
 }
