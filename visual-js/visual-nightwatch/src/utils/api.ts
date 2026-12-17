@@ -120,7 +120,13 @@ async function retryGetVisualResults(
     Object.values(DiffStatus).map((status) => [status, 0]),
   );
 
-  const diffsForTestResult = await api.diffsForTestResult({
+  // Bypass the request entirely when this run uploaded no snapshots: filtering on an empty set of
+  // IDs can only ever come back empty.
+  if (global.uploadedDiffIds.length === 0) {
+    return initialStatusSummary;
+  }
+
+  const diffsForTestResult = await api.diffsForTestResultByIds({
     input: buildId,
     diffIds: global.uploadedDiffIds,
   });
