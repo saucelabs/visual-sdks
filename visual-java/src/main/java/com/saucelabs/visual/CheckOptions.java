@@ -63,6 +63,7 @@ public class CheckOptions {
     this.diffingMethodSensitivity = builder.diffingMethodSensitivity;
     this.diffingMethodTolerance = builder.diffingMethodTolerance;
     this.baselineOverride = builder.baselineOverride;
+    this.variant = builder.variant;
   }
 
   public CheckOptions(
@@ -140,6 +141,7 @@ public class CheckOptions {
   private WebElement clipElement;
   private FullPageScreenshotConfig fullPageScreenshotConfig;
   private Boolean hideScrollBars;
+  private String variant;
 
   public static class Builder {
     private List<WebElement> ignoreElements = new ArrayList<>();
@@ -158,6 +160,7 @@ public class CheckOptions {
     private WebElement clipElement;
     private FullPageScreenshotConfig fullPageScreenshotConfig;
     private Boolean hideScrollBars;
+    private String variant;
 
     public Builder withIgnoreElements(List<WebElement> ignoreElements) {
       this.ignoreElements = ignoreElements;
@@ -247,6 +250,11 @@ public class CheckOptions {
 
     public Builder withDiffingMethodTolerance(DiffingMethodTolerance diffingMethodToleranceIn) {
       this.diffingMethodTolerance = diffingMethodToleranceIn;
+      return this;
+    }
+
+    public Builder withVariant(String variant) {
+      this.variant = variant;
       return this;
     }
 
@@ -386,5 +394,13 @@ public class CheckOptions {
 
   public void setBaselineOverride(BaselineOverride baselineOverride) {
     this.baselineOverride = baselineOverride;
+  }
+
+  public String getVariant() {
+    return variant;
+  }
+
+  public void setVariant(String variant) {
+    this.variant = variant;
   }
 }

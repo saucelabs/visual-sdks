@@ -2,6 +2,7 @@ com.saucelabs.visual.integration.WithoutTestMetaIT.checkSupplyingValuesManually=
 {
   "snapshot" : {
     "name" : "Manual Test Meta (Sauce)",
+    "variant" : null,
     "suiteName" : "Custom Suite Name",
     "testName" : "Custom Test Name",
     "operatingSystem" : "WINDOWS",
@@ -26,6 +27,7 @@ com.saucelabs.visual.integration.WithoutTestMetaIT.checkWithoutTestMeta=[
 {
   "snapshot" : {
     "name" : "No Test Meta (Sauce)",
+    "variant" : null,
     "suiteName" : null,
     "testName" : null,
     "operatingSystem" : "WINDOWS",

@@ -2,6 +2,7 @@ com.saucelabs.visual.integration.ClippingIT.clipToElementOnThePage=[
 {
   "snapshot" : {
     "name" : "Clipped element (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.ClippingIT",
     "testName" : "clipToElementOnThePage",
     "operatingSystem" : "WINDOWS",
@@ -26,6 +27,7 @@ com.saucelabs.visual.integration.ClippingIT.clipToSelectorOnThePage=[
 {
   "snapshot" : {
     "name" : "Clipped selector (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.ClippingIT",
     "testName" : "clipToSelectorOnThePage",
     "operatingSystem" : "WINDOWS",
@@ -50,6 +52,7 @@ com.saucelabs.visual.integration.ClippingIT.scrollBeforeAndAfterClipping[clipped
 {
   "snapshot" : {
     "name" : "Scroll to element before clipping (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.ClippingIT",
     "testName" : "scrollBeforeAndAfterClipping",
     "operatingSystem" : "WINDOWS",
@@ -74,6 +77,7 @@ com.saucelabs.visual.integration.ClippingIT.scrollBeforeAndAfterClipping[restore
 {
   "snapshot" : {
     "name" : "Scroll to previous position after clipping (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.ClippingIT",
     "testName" : "scrollBeforeAndAfterClipping",
     "operatingSystem" : "WINDOWS",

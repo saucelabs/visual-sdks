@@ -11,12 +11,16 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
 import com.saucelabs.visual.graphql.*;
 import com.saucelabs.visual.graphql.type.BuildStatus;
 import com.saucelabs.visual.graphql.type.Diff;
 import com.saucelabs.visual.graphql.type.DiffStatus;
+import com.saucelabs.visual.graphql.type.DiffingMethod;
 import com.saucelabs.visual.graphql.type.DiffsConnection;
 import com.saucelabs.visual.graphql.type.RegionIn;
+import com.saucelabs.visual.graphql.type.SnapshotIn;
 import com.saucelabs.visual.graphql.type.SnapshotUpload;
 import com.saucelabs.visual.utils.BulkDriverHelper;
 import com.saucelabs.visual.utils.EnvironmentVariables;
@@ -174,6 +178,84 @@ class VisualApiTest {
     assertEquals(mockLocalId, result);
     List<String> uploadedIds = (List<String>) getField(api, "uploadedDiffIds");
     assertEquals(uploadedIds, Collections.singletonList(mockDiffId));
+  }
+
+  @Test
+  void visualCheckSauceSendsVariant() throws IllegalAccessException {
+    setField(api, "isSauceSession", true);
+    when(mockDriverHelper.areDisplayed(any())).thenReturn(new ArrayList<>());
+    when(mockGraphQLClient.execute(
+            any(CreateSnapshotFromWebDriverMutation.class),
+            ArgumentMatchers.eq(CreateSnapshotFromWebDriverMutation.Data.class)))
+        .thenReturn(null);
+
+    api.sauceVisualCheck(
+        "test name", new CheckOptions.Builder().withVariant("variant-a").build());
+
+    ArgumentCaptor<CreateSnapshotFromWebDriverMutation> mutation =
+        ArgumentCaptor.forClass(CreateSnapshotFromWebDriverMutation.class);
+    verify(mockGraphQLClient)
+        .execute(mutation.capture(), eq(CreateSnapshotFromWebDriverMutation.Data.class));
+    CreateSnapshotFromWebDriverMutation.CreateSnapshotFromWebDriverIn input =
+        (CreateSnapshotFromWebDriverMutation.CreateSnapshotFromWebDriverIn)
+            mutation.getValue().getVariables().get("input");
+    assertEquals(Optional.of("variant-a"), input.variant);
+  }
+
+  @Test
+  void visualCheckLocalSendsVariant() throws IllegalAccessException {
+    setField(api, "isSauceSession", false);
+    when(mockDriver.getScreenshotAs(OutputType.BYTES)).thenReturn(solidPng(32, 32));
+    when(mockDriver.executeScript(any(String.class))).thenReturn(new HashMap<>());
+    when(mockDriverHelper.areDisplayed(any())).thenReturn(new ArrayList<>());
+    when(mockGraphQLClient.execute(
+            any(CreateSnapshotUploadMutation.class),
+            ArgumentMatchers.eq(CreateSnapshotUploadMutation.Data.class)))
+        .thenReturn(
+            new CreateSnapshotUploadMutation.Data(
+                SnapshotUpload.builder().withImageUploadUrl("test-url").build()));
+    when(mockGraphQLClient.execute(
+            any(CreateSnapshotMutation.class),
+            ArgumentMatchers.eq(CreateSnapshotMutation.Data.class)))
+        .thenReturn(null);
+
+    api.sauceVisualCheck(
+        "test name", new CheckOptions.Builder().withVariant("variant-a").build());
+
+    ArgumentCaptor<CreateSnapshotMutation> mutation =
+        ArgumentCaptor.forClass(CreateSnapshotMutation.class);
+    verify(mockGraphQLClient).execute(mutation.capture(), eq(CreateSnapshotMutation.Data.class));
+    SnapshotIn input = (SnapshotIn) mutation.getValue().getVariables().get("input");
+    assertEquals("variant-a", input.getVariant());
+  }
+
+  @Test
+  void variantSerializationTest() throws Exception {
+    ObjectMapper mapper = new ObjectMapper();
+    mapper.registerModule(new Jdk8Module());
+    CreateSnapshotFromWebDriverMutation.CreateSnapshotFromWebDriverIn input =
+        new CreateSnapshotFromWebDriverMutation.CreateSnapshotFromWebDriverIn(
+            "build-id",
+            DiffingMethod.SIMPLE,
+            Optional.empty(),
+            new ArrayList<>(),
+            new ArrayList<>(),
+            "job-id",
+            "name",
+            "session-id",
+            "blob");
+
+    // Unset serializes as an explicit null, like the other optional fields on this input. The
+    // backend treats null and absent the same.
+    assertTrue(mapper.writeValueAsString(input).contains("\"variant\":null"));
+
+    input.setVariant("variant-a");
+    assertTrue(mapper.writeValueAsString(input).contains("\"variant\":\"variant-a\""));
+
+    SnapshotIn snapshotIn = SnapshotIn.builder().withName("name").build();
+    assertFalse(mapper.writeValueAsString(snapshotIn).contains("variant"));
+    snapshotIn.setVariant("variant-a");
+    assertTrue(mapper.writeValueAsString(snapshotIn).contains("\"variant\":\"variant-a\""));
   }
 
   @Test

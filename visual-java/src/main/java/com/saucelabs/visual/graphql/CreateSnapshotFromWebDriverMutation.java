@@ -56,6 +56,8 @@ public class CreateSnapshotFromWebDriverMutation implements GraphQLOperation {
 
     public Optional<BaselineOverrideIn> baselineOverride = Optional.empty();
 
+    public Optional<String> variant = Optional.empty();
+
     public CreateSnapshotFromWebDriverIn(
         String buildUuid,
         DiffingMethod diffingMethod,
@@ -142,6 +144,10 @@ public class CreateSnapshotFromWebDriverMutation implements GraphQLOperation {
 
     public void setHideScrollBars(Boolean hideScrollBars) {
       this.hideScrollBars = Optional.of(hideScrollBars);
+    }
+
+    public void setVariant(String variant) {
+      this.variant = Optional.ofNullable(variant);
     }
   }
 

@@ -1,0 +1,48 @@
+com.saucelabs.visual.integration.VariantIT.checkWithVariantA=[
+{
+  "snapshot" : {
+    "name" : "Variant test (Sauce)",
+    "variant" : "variant-a",
+    "suiteName" : "com.saucelabs.visual.integration.VariantIT",
+    "testName" : "checkWithVariantA",
+    "operatingSystem" : "WINDOWS",
+    "operatingSystemVersion" : "10",
+    "device" : "Desktop (1384x1007)",
+    "devicePixelRatio" : 1,
+    "hasDom" : true,
+    "metadata" : null,
+    "diffs" : {
+      "nodes" : [ {
+        "status" : "EQUAL",
+        "diffClusters" : [ ]
+      } ]
+    },
+    "ignoreRegions" : [ ]
+  }
+}
+]
+
+
+com.saucelabs.visual.integration.VariantIT.checkWithoutVariant=[
+{
+  "snapshot" : {
+    "name" : "Variant test (Sauce)",
+    "variant" : null,
+    "suiteName" : "com.saucelabs.visual.integration.VariantIT",
+    "testName" : "checkWithoutVariant",
+    "operatingSystem" : "WINDOWS",
+    "operatingSystemVersion" : "10",
+    "device" : "Desktop (1384x1007)",
+    "devicePixelRatio" : 1,
+    "hasDom" : true,
+    "metadata" : null,
+    "diffs" : {
+      "nodes" : [ {
+        "status" : "EQUAL",
+        "diffClusters" : [ ]
+      } ]
+    },
+    "ignoreRegions" : [ ]
+  }
+}
+]
