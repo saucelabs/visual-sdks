@@ -1,4 +1,4 @@
-query diffsForTestResult($input: UUID!, $diffIds: [UUID!]) {
+query diffsForTestResult($input: UUID!, $diffIds: [UUID!]!) {
   result: diffs(
     condition: { buildId: $input }
     filter: { id: { in: $diffIds } }

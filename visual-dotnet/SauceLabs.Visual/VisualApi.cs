@@ -102,8 +102,19 @@ namespace SauceLabs.Visual
             return await _graphQlClient.SendQueryAsync<ServerResponse<CreateSnapshotFromWebDriver>>(request);
         }
 
-        public async Task<GraphQLResponse<ServerResponse<DiffConnection>>> DiffForTestResult(string buildId, IEnumerable<string> diffIds)
+        /// <summary>
+        /// <c>DiffForTestResult</c> returns the diffs identified by <paramref name="diffIds"/>.
+        /// </summary>
+        /// <param name="buildId">the build to look at.</param>
+        /// <param name="diffIds">the diffs to report on. Required: the server filters on it, so an
+        /// absent value would widen the query to every diff on the build.</param>
+        public async Task<GraphQLResponse<ServerResponse<DiffConnection>>> DiffForTestResult(string buildId, IReadOnlyCollection<string> diffIds)
         {
+            if (diffIds == null)
+            {
+                throw new ArgumentNullException(nameof(diffIds));
+            }
+
             var request = CreateAuthenticatedRequest(DiffsFromBuildId.OperationDocument, DiffsFromBuildId.OperationName, new { input = buildId, diffIds });
             return await _graphQlClient.SendQueryAsync<ServerResponse<DiffConnection>>(request);
         }

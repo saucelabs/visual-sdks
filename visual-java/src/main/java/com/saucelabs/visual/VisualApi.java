@@ -1523,7 +1523,7 @@ public class VisualApi {
     }
 
     DiffsForTestResultQuery query =
-        new DiffsForTestResultQuery(this.build.getId(), new ArrayList<>(uploadedDiffIds));
+        new DiffsForTestResultQuery(this.build.getId(), uploadedDiffIds);
     DiffsForTestResultQuery.Data diffsForTestResult =
         this.client.execute(query, DiffsForTestResultQuery.Data.class);
     if (diffsForTestResult == null || diffsForTestResult.result == null) {
