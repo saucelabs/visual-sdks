@@ -126,7 +126,7 @@ async function retryGetVisualResults(
     return initialStatusSummary;
   }
 
-  const diffsForTestResult = await api.diffsForTestResultByIds({
+  const diffsForTestResult = await api.diffsForTestResult({
     input: buildId,
     diffIds: global.uploadedDiffIds,
   });
