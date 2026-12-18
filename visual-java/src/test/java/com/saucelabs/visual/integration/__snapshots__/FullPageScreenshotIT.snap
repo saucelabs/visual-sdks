@@ -2,6 +2,7 @@ com.saucelabs.visual.integration.FullPageScreenshotIT.takeAFPSAndDisplayScrollBa
 {
   "snapshot" : {
     "name" : "FPS hideScrollBars=false (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.FullPageScreenshotIT",
     "testName" : "takeAFPSAndDisplayScrollBars",
     "operatingSystem" : "WINDOWS",
@@ -37,6 +38,7 @@ com.saucelabs.visual.integration.FullPageScreenshotIT.takeAFPSWithDefaultSetting
 {
   "snapshot" : {
     "name" : "FPS (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.FullPageScreenshotIT",
     "testName" : "takeAFPSWithDefaultSettings",
     "operatingSystem" : "WINDOWS",
@@ -72,6 +74,7 @@ com.saucelabs.visual.integration.FullPageScreenshotIT.takeAFPSWithScrollLimit=[
 {
   "snapshot" : {
     "name" : "FPS scrollLimit=1 (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.FullPageScreenshotIT",
     "testName" : "takeAFPSWithScrollLimit",
     "operatingSystem" : "WINDOWS",

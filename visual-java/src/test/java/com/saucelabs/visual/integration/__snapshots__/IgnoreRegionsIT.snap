@@ -2,6 +2,7 @@ com.saucelabs.visual.integration.IgnoreRegionsIT.checkAbilityToUseSelectiveRegio
 {
   "snapshot" : {
     "name" : "Standard Selective Regions (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.IgnoreRegionsIT",
     "testName" : "checkAbilityToUseSelectiveRegion",
     "operatingSystem" : "WINDOWS",
@@ -609,6 +610,7 @@ com.saucelabs.visual.integration.IgnoreRegionsIT.checkDefaultStandardIgnoreRegio
 {
   "snapshot" : {
     "name" : "Standard (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.IgnoreRegionsIT",
     "testName" : "checkDefaultStandardIgnoreRegions",
     "operatingSystem" : "WINDOWS",
@@ -919,6 +921,7 @@ com.saucelabs.visual.integration.IgnoreRegionsIT.checkPositionRegionsOnClippedSn
 {
   "snapshot" : {
     "name" : "Clipped (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.IgnoreRegionsIT",
     "testName" : "checkPositionRegionsOnClippedSnapshot",
     "operatingSystem" : "WINDOWS",
@@ -1255,6 +1258,7 @@ com.saucelabs.visual.integration.IgnoreRegionsIT.checkPositionRegionsOnFPS=[
 {
   "snapshot" : {
     "name" : "FPS (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.IgnoreRegionsIT",
     "testName" : "checkPositionRegionsOnFPS",
     "operatingSystem" : "WINDOWS",
@@ -2148,6 +2152,7 @@ com.saucelabs.visual.integration.IgnoreRegionsIT.checkPositionRegionsOnFPSWhenCl
 {
   "snapshot" : {
     "name" : "Clipped (FPS) (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.IgnoreRegionsIT",
     "testName" : "checkPositionRegionsOnFPSWhenClipped",
     "operatingSystem" : "WINDOWS",
@@ -3041,6 +3046,7 @@ com.saucelabs.visual.integration.IgnoreRegionsIT.checkPositionRegionsOnFPSWhenSc
 {
   "snapshot" : {
     "name" : "FPS (scrolled) (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.IgnoreRegionsIT",
     "testName" : "checkPositionRegionsOnFPSWhenScrolledPriorToClip",
     "operatingSystem" : "WINDOWS",
@@ -3934,6 +3940,7 @@ com.saucelabs.visual.integration.IgnoreRegionsIT.checkPositionRegionsWhenScrolle
 {
   "snapshot" : {
     "name" : "Standard (scrolled) (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.IgnoreRegionsIT",
     "testName" : "checkPositionRegionsWhenScrolledPrior",
     "operatingSystem" : "WINDOWS",
@@ -4270,6 +4277,7 @@ com.saucelabs.visual.integration.IgnoreRegionsIT.checkPositionRegionsWhenScrolle
 {
   "snapshot" : {
     "name" : "Clipped (scrolled) (Sauce)",
+    "variant" : null,
     "suiteName" : "com.saucelabs.visual.integration.IgnoreRegionsIT",
     "testName" : "checkPositionRegionsWhenScrolledPriorToClip",
     "operatingSystem" : "WINDOWS",

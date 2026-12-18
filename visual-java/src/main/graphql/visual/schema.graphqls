@@ -1,8 +1,3 @@
-schema {
-  mutation: Mutation
-  query: Query
-}
-
 input AddCommentIn {
   action: CommentAction
   comment: String!
@@ -141,6 +136,7 @@ type Baseline implements Node {
   uiIgnoreRegions: [Region]!
   uploadId: String!
   userAgent: String
+  variant: String
   viewportHeight: Int
   viewportWidth: Int
   width: Int
@@ -861,6 +857,11 @@ input CreateSnapshotFromWebDriverIn {
   sessionMetadata: WebdriverSessionBlob!
   suiteName: String
   testName: String
+
+  """
+  Distinguish multiple snapshots sharing the same name. Can be used for A/B testing.
+  """
+  variant: String
 }
 
 """A location in a connection that can be used for resuming pagination."""
@@ -2367,6 +2368,7 @@ type Snapshot implements Node {
   uploadId: String!
   url: String!
   userAgent: String
+  variant: String
   viewportHeight: Int
   viewportWidth: Int
 
@@ -2457,6 +2459,9 @@ input SnapshotIn {
   @deprecated Use `uploadId`. This field will be removed in a future update.
   """
   uploadUuid: UUID
+
+  """Variant of the snapshot."""
+  variant: String
 }
 
 type SnapshotUpload {

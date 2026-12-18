@@ -763,6 +763,8 @@ public class VisualApi {
       input.setBaselineOverride(baselineOverride);
     }
 
+    input.setVariant(options.getVariant());
+
     CreateSnapshotFromWebDriverMutation mutation = new CreateSnapshotFromWebDriverMutation(input);
     CreateSnapshotFromWebDriverMutation.Data check =
         this.client.execute(mutation, CreateSnapshotFromWebDriverMutation.Data.class);
@@ -987,6 +989,7 @@ public class VisualApi {
                     Optional.ofNullable(getBaselineOverride(options))
                         .map(BaselineOverride::asGraphQLType)
                         .orElse(null))
+                .withVariant(options.getVariant())
                 .withName(snapshotName)
                 .build());
     CreateSnapshotMutation.Data result =
