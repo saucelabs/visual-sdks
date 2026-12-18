@@ -209,6 +209,10 @@ describe('utils', () => {
         diffIds: ['1', '2'],
       });
       expect(result.APPROVED).toEqual(2);
+      expect(diffsForTestResult).toBeCalledWith({
+        input: '123',
+        diffIds: ['1', '2'],
+      });
     });
 
     test('Should return unapproved diffs when there are unapproved diffs', async () => {
