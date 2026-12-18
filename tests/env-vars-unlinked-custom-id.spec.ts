@@ -1,9 +1,4 @@
-import {
-  BuildStatus,
-  SauceRegion,
-  getApi,
-  totalDiffCount,
-} from '@saucelabs/visual';
+import { BuildStatus, SauceRegion, getApi } from '@saucelabs/visual';
 import {
   RE_VISUAL_BUILD_ID,
   RE_VISUAL_BUILD_LINK,
@@ -82,7 +77,7 @@ describe('Unlinked custom ID env var', () => {
 
       const build = await visualApi.buildWithDiffs(buildId);
       expect(build).toBeTruthy();
-      expect(totalDiffCount(build!)).toBeGreaterThanOrEqual(1);
+      expect(build?.diffs?.nodes.length).toBeGreaterThanOrEqual(1);
     },
     60 * 1000
   );
